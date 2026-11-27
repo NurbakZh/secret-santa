@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайный Санта 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: дружеская новогодняя тусовка, немного брейнрота
+   IDEA: комната — это ёлка, под которую каждый кладёт подарок со своим именем
+   PICTURE: большая рисованная ёлка с игрушками-мемами, гирлянда, подарки
+   COLOUR and TYPE: мята #4DA99D сверху, хвоя #23433E снизу, красный нос и розовый; Unbounded + Manrope
+   LAYOUT: мятная полоса с ёлкой, тёмная полоса с вишлистом и жеребьёвкой, бегущая строка мемов */
+:root{color-scheme:light;--mint:#4DA99D;--pine:#23433E;--deep:#172E2A;--red:#D14D65;--redd:#B0344C;--pink:#FFA3A4;--cream:#FFF6EE;--ink:#10231F}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.mint{background:var(--mint);position:relative;overflow:hidden}
+.dark{background:var(--pine);color:#fff;position:relative;overflow:hidden}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px max(5vw,16px) 0;position:relative;z-index:3}
+.logo{display:flex;gap:10px;align-items:center;font:900 20px Unbounded;color:var(--pine);text-decoration:none;background:none;border:0;padding:0}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;border-radius:999px;padding:0 18px;font-weight:800;font-size:14px;background:#fff;color:var(--pine)}
+.chip.dk{background:var(--pine);color:var(--pink)}
+.garland{position:relative;height:64px;z-index:2;pointer-events:none}
+.garland svg{position:absolute;inset:0 0 auto;width:100%;height:50px}
+.bulb{position:absolute;width:16px;height:24px;margin-left:-8px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:drop .9s cubic-bezier(.3,1.5,.5,1) both,blink 1.8s ease-in-out infinite}
+.bulb::before{content:"";position:absolute;left:4px;top:-5px;width:8px;height:7px;border-radius:2px;background:var(--pine)}
+@keyframes drop{0%{transform:translateY(-120px)}100%{transform:none}}
+@keyframes blink{0%,100%{filter:brightness(1)}50%{filter:brightness(.55)}}
+.fall{position:absolute;top:-40px;font:900 16px Unbounded;pointer-events:none;animation:fall linear infinite;opacity:.6;z-index:1}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(22px,280px) rotate(80deg)}50%{transform:translate(-16px,560px) rotate(160deg)}75%{transform:translate(18px,840px) rotate(240deg)}100%{transform:translate(0,1120px) rotate(320deg)}}
+.hero{display:flex;flex-wrap:wrap;gap:clamp(24px,4vw,56px);align-items:center;position:relative;z-index:2}
+.copy{flex:1 1 380px;display:flex;flex-direction:column;gap:18px}
+.copy h1{font-size:clamp(38px,5.4vw,64px);font-weight:900;color:var(--pine)}
+.lead{font-size:18px;font-weight:700;max-width:30em;margin:0}
+.scene{flex:1 1 420px;display:flex;flex-direction:column;align-items:center;position:relative}
+.tree{position:relative;width:min(100%,440px);aspect-ratio:400/470}
+.tree>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.orn{position:absolute;transform:translate(-50%,-50%);width:clamp(40px,13%,58px);aspect-ratio:1;border-radius:50%;border:0;padding:0;display:grid;place-items:center;font:900 clamp(8px,1.9vw,10.5px) Unbounded;box-shadow:inset -6px -8px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.25);transition:transform .2s;animation:sway 3s ease-in-out infinite;transform-origin:50% -8px}
+.orn::before{content:"";position:absolute;top:-6px;left:50%;width:14px;height:8px;margin-left:-7px;border-radius:3px;background:#E9C46A}
+.orn::after{content:"";position:absolute;left:22%;top:16%;width:26%;height:18%;border-radius:50%;background:rgba(255,255,255,.55)}
+.orn:hover{transform:translate(-50%,-50%) scale(1.14) rotate(-8deg)}
+@keyframes sway{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+.starbtn{position:absolute;left:50%;top:3%;width:22%;aspect-ratio:1;transform:translate(-50%,-30%);border:0;background:none;border-radius:50%}
+.gifts{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:10px 14px;margin-top:-18px;max-width:560px;position:relative;z-index:2;min-height:90px}
+.gift{display:flex;flex-direction:column;align-items:center}.gift.new{animation:pop .6s cubic-bezier(.3,1.5,.5,1) both}.gift svg{transition:transform .2s}.gift:hover svg{transform:translateY(-4px) rotate(-3deg)}
+.gift .tag{margin-top:4px;background:#fff;color:var(--pine);border-radius:8px;padding:3px 10px;font-weight:800;font-size:13px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.gift.me .tag{background:var(--red);color:#fff}
+@keyframes pop{0%{transform:scale(.3) translateY(-60px);opacity:0}100%{transform:none;opacity:1}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tg{margin-top:3px;font-size:12px;font-weight:800;color:var(--pine);text-decoration:none}.tg:hover{text-decoration:underline}
+.chat{background:rgba(255,255,255,.07);border:1px solid rgba(255,163,164,.3);border-radius:28px;padding:clamp(14px,2.4vw,24px);display:flex;flex-direction:column;gap:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs button{min-height:44px;border-radius:999px;padding:0 18px;border:2px solid var(--pink);background:transparent;color:#fff;font-weight:800}.tabs button[aria-selected=true]{background:var(--pink);color:var(--pine)}
+.msgs{display:flex;flex-direction:column;gap:8px;max-height:min(420px,55vh);overflow-y:auto;padding:4px;scroll-behavior:smooth}
+.msg{max-width:min(78%,520px);padding:10px 14px;border-radius:18px;font-weight:700;overflow-wrap:anywhere}.msg.new{animation:rise .3s ease-out}
+.msg small{display:block;font-size:12px;opacity:.75;margin-bottom:2px}
+.msg.in{align-self:flex-start;background:#fff;color:var(--pine);border-bottom-left-radius:6px}
+.msg.out{align-self:flex-end;background:var(--pink);color:var(--pine);border-bottom-right-radius:6px}
+.six svg{width:min(92vw,620px);height:auto}
+@keyframes jug{0%,100%{transform:translateY(-30px)}50%{transform:translateY(30px)}}
+@keyframes toss{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-46px) rotate(8deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}}
+@keyframes starp{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.08) rotate(6deg)}}
+@keyframes shakeX{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.field.bad{border-color:#D14D65;animation:shakeX .4s}
+.hero>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}.hero>.scene{animation-delay:.12s}
+.btn,.chip,.tabs button,.presets button{transition:transform .12s,background .2s,filter .2s}.btn:active,.chip:active,.tabs button:active,.presets button:active{transform:scale(.95)}
+.modal.on{animation:fade .2s ease-out}
+.starg{transform-box:fill-box;transform-origin:center;animation:starp 3s ease-in-out infinite}
+.stat{border-radius:20px;padding:14px 16px}
+.stat small{display:block;font-weight:800;font-size:13px}
+.stat b{display:block;font:700 clamp(18px,2.4vw,26px) Unbounded;margin-top:4px;white-space:nowrap}
+.card{background:#fff;border-radius:24px;padding:18px;color:var(--pine)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.field{flex:1 1 200px;min-height:48px;border:2px solid #D8E5E2;border-radius:14px;padding:0 14px;font-weight:700;font-size:16px;color:var(--ink);background:#fff}
+.field:focus{border-color:var(--pine);outline:none}
+.btn{min-height:48px;border:0;border-radius:14px;padding:0 22px;font-weight:800;font-size:16px;background:var(--redd);color:#fff}
+.btn:hover{background:#962A40}
+.btn.alt{background:var(--pine);color:#fff}
+.btn.pk{background:var(--pink);color:var(--pine)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+label.l{display:block;font-weight:800;font-size:14px;margin-bottom:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.grid2{display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,40px);position:relative;z-index:2}
+.grid2>*{flex:1 1 380px}
+.dark h2{font-size:clamp(28px,3.6vw,40px)}
+.muted{color:#CFE3DF}
+.wish{display:flex;align-items:center;gap:14px;background:#fff;color:var(--pine);border-radius:18px;padding:12px 14px}.wish.new{animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
+.wish .n{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:900 16px Unbounded}
+.wish .t{flex:1;font-weight:800;overflow-wrap:anywhere}
+.wish .t a{color:var(--redd)}
+.wish .p{font:700 16px Unbounded;white-space:nowrap}
+.x{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#F6E8EA;display:grid;place-items:center}
+.meter{height:14px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;border-radius:999px;transition:width .4s}
+.flip{perspective:1000px;width:100%}
+.flipin{position:relative;min-height:240px;transition:transform .8s;transform-style:preserve-3d}
+.flip.on .flipin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:28px;padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.face.back{transform:rotateY(180deg);background:var(--pink);color:var(--pine);justify-content:flex-start;overflow:auto}
+.face.front{background:var(--red);color:#fff;border:0;width:100%;font:inherit}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.step{background:rgba(255,255,255,.07);border:1px solid rgba(255,163,164,.3);border-radius:24px;padding:20px}
+.step b{font:900 34px Unbounded;color:var(--pink)}
+.rooms{display:flex;flex-wrap:wrap;gap:10px}
+.ticker{background:var(--deep);overflow:hidden;padding:16px 0;border-top:2px solid var(--pink)}
+.ticker div{display:flex;gap:40px;width:max-content;white-space:nowrap;animation:tick 30s linear infinite;font:900 20px Unbounded;color:var(--pink)}
+@keyframes tick{to{transform:translateX(-50%)}}
+.star{position:absolute;border-radius:50%;background:var(--pink);animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.15}}
+.modal{position:fixed;inset:0;background:rgba(16,35,31,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.pop{background:#fff;border-radius:32px;padding:24px;max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;animation:pop .35s cubic-bezier(.3,1.5,.5,1);color:var(--pine)}
+.pop .big{font:900 clamp(40px,10vw,60px) Unbounded;color:var(--red);animation:wob .8s ease-in-out infinite}
+.pop h3{font-size:22px}
+@keyframes wob{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140px);transition:transform .45s cubic-bezier(.3,1.4,.5,1)!important;background:var(--ink);color:#fff;padding:14px 20px;border-radius:16px;font-weight:800;z-index:60;transition:transform .35s;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{transform:translate(-50%,0)}
+.six{position:fixed;inset:0;display:none;place-items:center;z-index:55;background:rgba(16,35,31,.55);cursor:pointer}
+.six.on{display:grid}
+.six span{font:900 clamp(48px,12vw,140px) Unbounded;color:var(--pink);-webkit-text-stroke:4px var(--pine);animation:shk .25s linear infinite}
+@keyframes shk{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.1)}}
+.peng{position:fixed;bottom:12px;left:-120px;width:84px;border:0;background:none;padding:0;z-index:40;display:none}
+.peng.walk{display:block;animation:walk 22s linear forwards}
+.peng svg{animation:waddle .5s ease-in-out infinite}
+@keyframes walk{to{left:calc(100vw + 40px)}}
+@keyframes waddle{50%{transform:rotate(7deg) translateY(-3px)}}
+.notice{background:var(--pink);color:var(--pine);border-radius:16px;padding:12px 16px;font-weight:800;font-size:14px}
+input[type=range]{accent-color:var(--redd);width:100%;height:32px}
+.presets button{min-height:44px;border-radius:999px;padding:0 16px;border:2px solid var(--pine);background:transparent;color:var(--pine);font-weight:800}
+.presets button.on{background:var(--pine);color:#fff}
+.ring{animation:rg .25s linear infinite}
+@keyframes rg{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+@media(max-width:900px){.hero{justify-content:center}.copy{flex-basis:100%}.scene{flex-basis:100%}}
+@media(max-width:600px){.top{padding-top:12px}.logo{font-size:16px}.logo svg{width:32px;height:32px}.chip{padding:0 12px;font-size:13px}.garland{height:52px}.bulb{width:12px;height:18px;margin-left:-6px}
+.lead{font-size:16px}.stat{padding:12px}.stat b{font-size:18px}.gifts{gap:8px 10px}.gift .tag{font-size:12px;max-width:96px}
+.wish{flex-wrap:wrap;gap:10px}.wish .t{flex:1 1 60%}.wish .p{margin-left:54px}.ticker div{font-size:15px}.ticker{padding:12px 0}
+.pop{padding:18px;border-radius:24px}.pop svg{max-width:100%;height:auto}.msg{max-width:88%}.peng{width:60px}.btn{padding:0 16px}.card{padding:14px}.face{padding:16px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.fall{display:none}}
+</style>
+</head>
+<body>
+<div class="mint" id="mint">
+  <div id="falls" aria-hidden="true"></div>
+  <header class="top">
+    <button class="logo" id="home" aria-label="На главную">
+      <svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><path d="M6 31C9 12 25 5 38 13l-7 17z" fill="#D14D65"/><path d="M14 28C17 16 26 11 34 14" stroke="#B0344C" stroke-width="3" fill="none"/><rect x="3" y="29" width="32" height="9" rx="4.5" fill="#fff"/><circle cx="38" cy="13" r="5" fill="#fff"/></svg>
+      тайный санта
+    </button>
+    <div class="row">
+      <span class="chip" id="who" style="display:none"></span>
+      <button class="chip dk" id="call"><svg id="callic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFA3A4" stroke-width="2.4" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Санта звонит</button>
+    </div>
+  </header>
+  <div class="garland" id="garland" aria-hidden="true"></div>
+  <main id="hero" class="band" style="padding-top:8px"></main>
+</div>
+<section class="dark band" id="lower"></section>
+<div class="ticker" aria-hidden="true"><div><span>фа · втфа · пепе · шнейне · 6-7 · возьми телефон, детка · я банан и ты банан, откуда ежевика · вот такая вот штука, собачка · деплой на прод в пятницу · у меня локально работает · это не баг, это фича · git push --force · но для чего? · я тебя могну · охаёшечки-даттебаёшечки ·</span><span>фа · втфа · пепе · шнейне · 6-7 · возьми телефон, детка · я банан и ты банан, откуда ежевика · вот такая вот штука, собачка · деплой на прод в пятницу · у меня локально работает · это не баг, это фича · git push --force · но для чего? · я тебя могну · охаёшечки-даттебаёшечки ·</span></div></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="popt"><div class="pop" id="pop"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="six" id="six" aria-hidden="true"></div>
+<button class="peng" id="peng" aria-label="Пингвин: но для чего?"></button>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const cleanTg=v=>String(v||'').trim().replace(/^@/,'').replace(/^https?:\/\/t\.me\//,'').replace(/[^A-Za-z0-9_]/g,'').slice(0,32);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(Number(n)||0).toLocaleString('ru-RU')+'\u00a0₸';
+const PAL=[['#D14D65','#FFA3A4'],['#FFA3A4','#D14D65'],['#FFF6EE','#4DA99D'],['#4DA99D','#FFF6EE'],['#E9C46A','#D14D65'],['#23433E','#FFA3A4']];
+let toastT;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
+function sixSeven(){const s=$('#six');s.classList.add('on');beep([[784,.1],[988,.1],[784,.1],[988,.2]]);clearTimeout(sixSeven.t);sixSeven.t=setTimeout(()=>s.classList.remove('on'),2600)}
+
+/* ---------- sound ---------- */
+let actx=null;
+function ac(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}catch(e){return null}}
+function tone(f,t,d,type,vol){const c=ac();if(!c||!f)return;const o=c.createOscillator(),g=c.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(vol||.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d*.95);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)}
+function beep(seq){const c=ac();if(!c)return;let t=c.currentTime;seq.forEach(([f,d])=>{tone(f,t,d,'square',.05);t+=d})}
+let ringing=false,ringUrl=null,ringAudio=null;
+function stopRing(){if(ringAudio){try{ringAudio.pause()}catch(e){}ringAudio=null}}
+function ring(){stopRing();if(ringUrl){const a=new Audio(ringUrl);ringAudio=a;$('#callic').classList.add('ring');a.onended=()=>{if(ringAudio===a){ringAudio=null;$('#callic').classList.remove('ring')}};a.play().catch(e=>{if(ringAudio!==a||e.name==='AbortError')return;ringAudio=null;toast('Не получилось включить рингтон: '+e.name);synthRing()});return}synthRing()}
+function synthRing(){if(ringing)return;ringing=true;$('#callic').classList.add('ring');const c=ac();if(c){let t=c.currentTime;for(let r=0;r<3;r++){[988,784,988,784].forEach(f=>{tone(f,t,.11,'square',.05);t+=.12});t+=.3}}setTimeout(()=>{ringing=false;$('#callic').classList.remove('ring')},2200)}
+$('#call').onclick=()=>openPop('phone');
+
+/* ---------- illustrations ---------- */
+const TREE=`<svg viewBox="0 0 400 470" aria-hidden="true">
+<defs>
+<radialGradient id="glow"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".9"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>
+<linearGradient id="t1" x1="0" x2="1"><stop offset="0" stop-color="#3A7066"/><stop offset=".55" stop-color="#23433E"/><stop offset="1" stop-color="#172E2A"/></linearGradient>
+<linearGradient id="tr" x1="0" x2="1"><stop offset="0" stop-color="#7A5135"/><stop offset="1" stop-color="#4A2F1F"/></linearGradient>
+</defs>
+<ellipse cx="200" cy="448" rx="170" ry="18" fill="#000" opacity=".14"/>
+<rect x="178" y="396" width="44" height="52" rx="6" fill="url(#tr)"/>
+<path d="M200 270 L345 408 Q300 400 272 412 Q236 398 200 414 Q164 398 128 412 Q100 400 55 408 Z" fill="url(#t1)"/>
+<path d="M200 170 L315 300 Q280 292 254 304 Q226 292 200 306 Q174 292 146 304 Q120 292 85 300 Z" fill="url(#t1)"/>
+<path d="M200 70 L282 190 Q256 184 236 194 Q218 186 200 196 Q182 186 164 194 Q144 184 118 190 Z" fill="url(#t1)"/>
+<path d="M55 408 Q100 400 128 412 Q164 398 200 414 Q236 398 272 412 Q300 400 345 408 Q330 420 300 416 Q270 426 236 414 Q200 430 164 414 Q130 426 100 416 Q70 420 55 408Z" fill="#FFF6EE"/>
+<path d="M85 300 Q120 292 146 304 Q174 292 200 306 Q226 292 254 304 Q280 292 315 300 Q300 312 276 308 Q252 318 226 306 Q200 320 174 306 Q148 318 124 308 Q100 312 85 300Z" fill="#FFF6EE"/>
+<path d="M118 190 Q144 184 164 194 Q182 186 200 196 Q218 186 236 194 Q256 184 282 190 Q270 202 252 198 Q232 206 214 198 Q200 208 186 198 Q168 206 148 198 Q130 202 118 190Z" fill="#FFF6EE"/>
+<path d="M200 70 L118 190 M200 170 L85 300 M200 270 L55 408" stroke="#5E9C90" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M140 160 Q205 196 262 150 M112 262 Q200 306 292 252 M86 370 Q200 420 318 362" stroke="#FFA3A4" stroke-width="2" fill="none"/>
+<g fill="#FFE9A8">${[[150,166],[176,178],[206,180],[234,170],[126,272],[156,286],[188,292],[220,290],[252,280],[280,264],[100,380],[134,394],[170,402],[208,404],[246,398],[282,386],[308,372]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3.5" style="animation:tw ${1.2+(i%4)*.4}s ease-in-out infinite"/>`).join('')}</g>
+<circle cx="200" cy="44" r="46" fill="url(#glow)"/>
+<path class="starg" d="M200 14 L210 36 L234 38 L216 53 L222 77 L200 64 L178 77 L184 53 L166 38 L190 36Z" fill="#FFD166" stroke="#E9A93A" stroke-width="3" stroke-linejoin="round"/>
+<path d="M200 22 L206 37 L196 40Z" fill="#FFF3C4"/>
+</svg>`;
+function giftSVG(i,w){const [b,r]=PAL[i%PAL.length];const h=Math.round(w*.78);return `<svg width="${w}" height="${h+14}" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 16 C20 2 10 8 18 15 C22 18 28 17 32 16 C36 17 42 18 46 15 C54 8 44 2 32 16Z" fill="${r}"/><rect x="6" y="24" width="52" height="38" rx="5" fill="${b}"/><rect x="6" y="24" width="52" height="38" rx="5" fill="#000" opacity=".08" transform="translate(30 0) scale(.55 1)"/><rect x="2" y="16" width="60" height="12" rx="4" fill="${b}" stroke="#000" stroke-opacity=".1"/><rect x="27" y="16" width="10" height="46" fill="${r}"/><rect x="8" y="18" width="18" height="3" rx="1.5" fill="#fff" opacity=".5"/></svg>`}
+const ART={
+fruit:`<svg width="230" height="150" viewBox="0 0 230 150" aria-hidden="true"><g style="animation:wob 1.6s ease-in-out infinite;transform-origin:60px 120px"><path d="M30 120 C10 80 20 30 48 18 C44 40 46 80 78 118 Z" fill="#F7D54A" stroke="#C9A52A" stroke-width="3"/><path d="M48 18 L44 8 L52 10Z" fill="#6B4A2E"/><circle cx="42" cy="66" r="7" fill="#fff"/><circle cx="43" cy="67" r="3.2" fill="#10231F"/><path d="M36 54 L48 58" stroke="#10231F" stroke-width="3" stroke-linecap="round"/><path d="M40 90 Q48 84 56 90" stroke="#10231F" stroke-width="3" fill="none" stroke-linecap="round"/></g><g style="animation:wob 1.6s ease-in-out .3s infinite;transform-origin:180px 120px"><path d="M200 120 C220 80 210 30 182 18 C186 40 184 80 152 118 Z" fill="#F7D54A" stroke="#C9A52A" stroke-width="3"/><path d="M182 18 L186 8 L178 10Z" fill="#6B4A2E"/><circle cx="188" cy="66" r="7" fill="#fff"/><circle cx="187" cy="67" r="3.2" fill="#10231F"/><path d="M194 54 L182 58" stroke="#10231F" stroke-width="3" stroke-linecap="round"/><ellipse cx="184" cy="92" rx="6" ry="8" fill="#10231F"/></g><g style="animation:bob 1s ease-in-out infinite">${[[104,104],[116,98],[128,104],[110,116],[122,116],[134,114],[116,128],[128,128],[98,116]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#3B1F4A"/><circle cx="${x-3}" cy="${y-3}" r="2.5" fill="#8E5BB0"/>`).join('')}<path d="M116 90 L112 80 L124 84Z" fill="#3B8A2A"/><circle cx="110" cy="110" r="5" fill="#fff"/><circle cx="126" cy="110" r="5" fill="#fff"/><circle cx="111" cy="111" r="2.4" fill="#10231F"/><circle cx="125" cy="111" r="2.4" fill="#10231F"/></g><text x="115" y="40" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="34" fill="#D14D65">?!</text></svg>`,
+dog:`<svg width="260" height="170" viewBox="0 0 260 170" aria-hidden="true"><ellipse cx="170" cy="156" rx="88" ry="10" fill="#000" opacity=".12"/><path d="M84 112 L92 150 Q170 166 248 150 L256 112Z" fill="#AFC3C6"/><path d="M84 112 L92 150 Q170 166 248 150 L256 112Z" fill="#000" opacity=".08" transform="translate(150 0) scale(.42 1)"/><ellipse cx="170" cy="112" rx="86" ry="18" fill="#D4E1E3"/><ellipse cx="170" cy="114" rx="78" ry="13" fill="#8FD3E2"/><g style="animation:bob 2.2s ease-in-out infinite"><ellipse cx="186" cy="96" rx="38" ry="30" fill="#F29A3E"/><circle cx="160" cy="70" r="11" fill="#F29A3E"/><circle cx="160" cy="70" r="5" fill="#FFF6EE"/><circle cx="212" cy="70" r="11" fill="#F29A3E"/><circle cx="212" cy="70" r="5" fill="#FFF6EE"/><path d="M186 66 v12 M176 68 l3 9 M196 68 l-3 9 M150 92 h12 M152 102 h10 M210 92 h12 M212 102 h10" stroke="#3A2414" stroke-width="4" stroke-linecap="round"/><ellipse cx="186" cy="104" rx="17" ry="12" fill="#FFF6EE"/><path d="M172 88 q5 -3 10 0 M190 88 q5 -3 10 0" stroke="#10231F" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M181 98 h10 l-5 5z" fill="#D14D65"/><path d="M180 110 q6 4 12 0" stroke="#10231F" stroke-width="2.5" fill="none"/><ellipse cx="154" cy="112" rx="14" ry="8" fill="#F29A3E"/><ellipse cx="216" cy="112" rx="14" ry="8" fill="#F29A3E"/></g><path d="M10 168 L18 112 Q38 92 60 104 L72 168Z" fill="#B9844E"/><path d="M24 168 L30 118 Q44 108 58 112 L64 168Z" fill="#3A2A1C"/><ellipse cx="66" cy="84" rx="28" ry="22" fill="#B9844E"/><path d="M44 72 L38 38 L60 62Z M72 62 L84 34 L88 66Z" fill="#3A2A1C"/><path d="M46 70 L42 48 L56 64Z" fill="#E7B98A"/><path d="M60 78 Q80 70 100 86 Q104 96 94 100 Q78 102 68 94Z" fill="#B9844E"/><ellipse cx="98" cy="90" rx="7" ry="5.5" fill="#10231F"/><circle cx="74" cy="78" r="3.6" fill="#10231F"/><path d="M68 72 q6 -3 11 1" stroke="#3A2A1C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M80 100 q8 4 14 0" stroke="#3A2A1C" stroke-width="3" fill="none"/><path d="M46 96 Q60 110 76 104" stroke="#3A2A1C" stroke-width="7" fill="none"/></svg>`,
+phone:`<svg width="140" height="150" viewBox="0 0 140 150" aria-hidden="true"><g class="ring" style="transform-origin:70px 80px"><rect x="38" y="18" width="64" height="120" rx="14" fill="#23433E"/><rect x="45" y="30" width="50" height="88" rx="6" fill="#FFA3A4"/><circle cx="70" cy="62" r="14" fill="#FFF6EE"/><path d="M62 74 q8 8 16 0" fill="#23433E"/><rect x="52" y="86" width="36" height="6" rx="3" fill="#23433E"/><circle cx="58" cy="106" r="7" fill="#D14D65"/><circle cx="82" cy="106" r="7" fill="#4DA99D"/></g><path d="M24 50 q-10 22 0 44 M112 50 q10 22 0 44 M12 40 q-16 32 0 64 M124 40 q16 32 0 64" stroke="#D14D65" stroke-width="5" fill="none" stroke-linecap="round" style="animation:tw .6s ease-in-out infinite"/></svg>`,
+penguin:`<svg width="200" height="150" viewBox="0 0 200 150" aria-hidden="true"><path d="M110 120 L150 40 L196 120Z" fill="#D4E1E3"/><path d="M150 40 L136 68 L150 62 L162 72Z" fill="#fff"/><g style="animation:waddle .5s ease-in-out infinite;transform-origin:50px 130px">${PENG}</g></svg>`,
+word:''
+};
+var PENG='';
+PENG=`<ellipse cx="50" cy="134" rx="22" ry="5" fill="#000" opacity=".15"/><ellipse cx="50" cy="90" rx="26" ry="38" fill="#1B2A33"/><ellipse cx="54" cy="96" rx="17" ry="28" fill="#FFF6EE"/><circle cx="58" cy="60" r="4" fill="#fff"/><circle cx="59" cy="60" r="2" fill="#10231F"/><path d="M68 64 L82 68 L68 72Z" fill="#F29A3E"/><path d="M28 86 Q18 104 30 112" stroke="#1B2A33" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="128" rx="9" ry="4" fill="#F29A3E"/><ellipse cx="60" cy="128" rx="9" ry="4" fill="#F29A3E"/>`;
+ART.penguin=`<svg width="200" height="150" viewBox="0 0 200 150" aria-hidden="true"><path d="M100 130 L150 36 L200 130Z" fill="#D4E1E3"/><path d="M150 36 L134 66 L150 58 L164 70Z" fill="#fff"/><g style="animation:waddle .5s ease-in-out infinite;transform-origin:50px 130px">${PENG}</g></svg>`;
+
+/* six-seven: руки держат 6 и 7 */
+function mitten(x,num,col,cuff,delay){return `<g style="animation:jug .7s cubic-bezier(.45,0,.55,1) ${delay}s infinite"><g transform="translate(${x} 0)">
+<text x="0" y="150" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="132" fill="#FFF6EE" stroke="#23433E" stroke-width="12" paint-order="stroke" style="animation:toss .7s ease-in-out ${delay}s infinite;transform-box:fill-box;transform-origin:center">${num}</text>
+<ellipse cx="0" cy="186" rx="74" ry="16" fill="#000" opacity=".15"/>
+<path d="M-70 196 Q-82 286 -48 318 L52 318 Q84 286 72 196 Q60 166 0 164 Q-60 166 -70 196Z" fill="${col}"/>
+<path d="M66 214 Q104 196 112 222 Q116 248 72 262Z" fill="${col}"/>
+<path d="M-56 196 Q0 178 56 196" stroke="#fff" stroke-opacity=".5" stroke-width="6" fill="none" stroke-linecap="round"/>
+${[[-34,236],[0,250],[34,236],[-18,282],[18,282]].map(([cx,cy])=>`<path d="M${cx} ${cy-9}v18M${cx-8} ${cy-5}l16 10M${cx+8} ${cy-5}l-16 10" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>`).join('')}
+<rect x="-56" y="312" width="112" height="40" rx="12" fill="${cuff}"/>
+${[-40,-20,0,20,40].map(cx=>`<rect x="${cx-5}" y="316" width="10" height="32" rx="5" fill="#fff" opacity=".35"/>`).join('')}
+</g></g>`}
+$('#six').innerHTML=`<svg viewBox="0 0 620 440">${mitten(170,'6','#D14D65','#FFA3A4',0)}${mitten(450,'7','#4DA99D','#23433E',-.35)}<text x="310" y="425" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="48" fill="#FFA3A4" stroke="#23433E" stroke-width="9" paint-order="stroke" style="animation:wob .5s ease-in-out infinite;transform-box:fill-box;transform-origin:center">SIX SEVEN</text></svg>`;
+$('#peng').innerHTML=`<svg viewBox="0 0 100 140" width="100%" aria-hidden="true">${PENG}</svg>`;
+const style=document.createElement('style');style.textContent='@keyframes bob{50%{transform:translateY(-6px)}}';document.head.appendChild(style);
+
+const POPS={
+fa:{steps:[{big:'ФА',t:'фа',x:'Шаг 1. Открыл подарок.'},{big:'ВТФА',t:'втфа',x:'Шаг 2. Понял, что это носки.'},{big:'ПЕПЕ',t:'пепе',x:'Шаг 3. Принял.'},{big:'ШНЕЙНЕ',t:'шнейне',x:'Шаг 4. Надел. Тепло.'}]},
+prod:{big:'ПРОД',t:'деплой на прод в пятницу',x:'31 декабря, 23:58. Санта выкатывает подарки без тестов. Что может пойти не так?'},
+local:{big:'localhost',t:'у меня локально работает',x:'Подарок работал. На машине Санты.'},
+bug:{big:'BUG',t:'это не баг, это фича',x:'Носки вместо приставки — фича. Так задумано в ТЗ.'},
+force:{big:'--force',t:'git push --force',x:'Санта переписал историю: теперь ты весь год вёл себя хорошо.'},
+six:{big:'6-7',t:'сикс-севен',x:'Поставь бюджет 6 700 ₸ и посмотри, что будет.',fx:sixSeven},
+phone:{art:'phone',t:'возьми телефон, детка',x:'Санта звонит уточнить твой вишлист.',fx:ring},
+fruit:{art:'fruit',t:'Я банан и ты банан…',x:'…откуда у нас ежевика?! Новая серия ИИ-сериала уже под ёлкой.'},
+dog:{art:'dog',t:'вот такая вот хуйня, собачка!',x:'Тигрёнок рассказывает, что ему подарили в прошлом году.'},
+penguin:{art:'penguin',t:'но для чего?',x:'Пингвин идёт искать подарок дешевле бюджета. Но для чего?'},
+star:{big:'★',t:'я тебя могну',x:'Звезда на макушке знает, кто тут главный.'}
+};
+const ORN=[
+['fa','ФА',200,136,'#D14D65','#fff'],['prod','ПРОД',148,214,'#FFA3A4','#23433E'],['six','6-7',254,226,'#FFF6EE','#B0344C'],
+['phone','ic-phone',112,330,'#FFF6EE','#23433E'],['bug','ic-bug',196,262,'#E9C46A','#23433E'],['fruit','ic-fruit',290,326,'#FFA3A4','#23433E'],
+['local','ic-code',150,382,'#23433E','#FFA3A4'],['dog','ic-tiger',252,384,'#E9C46A','#23433E'],['force','PUSH',318,402,'#D14D65','#fff']];
+const IC={
+bug:'<svg width="52%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="8" width="10" height="12" rx="5"/><path d="M12 8v12M9 6l1.5 2M15 6l-1.5 2M3 12h4M17 12h4M4 7l3 2M20 7l-3 2M4 18l3-2M20 18l-3-2"/></svg>',
+code:'<svg width="52%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',
+phone:'<svg width="45%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+fruit:'<svg width="55%" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20C2 14 4 6 9 4c-1 4 0 10 6 15z" fill="#F7D54A" stroke="#23433E" stroke-width="1.5"/><circle cx="17" cy="15" r="2.4" fill="#3B1F4A"/><circle cx="20" cy="17" r="2.4" fill="#3B1F4A"/><circle cx="17" cy="19" r="2.4" fill="#3B1F4A"/></svg>',
+tiger:'<svg width="58%" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="3" fill="#F29A3E"/><circle cx="18" cy="7" r="3" fill="#F29A3E"/><circle cx="12" cy="13" r="8" fill="#F29A3E"/><path d="M12 5v4M4.5 12h3M16.5 12h3" stroke="#3A2414" stroke-width="1.6"/><ellipse cx="12" cy="16" rx="4" ry="3" fill="#FFF6EE"/><circle cx="9" cy="12" r="1.1" fill="#10231F"/><circle cx="15" cy="12" r="1.1" fill="#10231F"/></svg>'
+};
+function treeHTML(){return `<div class="tree">${TREE}<button class="starbtn" data-pop="star" aria-label="Звезда"></button>${ORN.map(([id,t,x,y,c,tc],i)=>`<button class="orn" data-pop="${id}" aria-label="Игрушка: ${esc(POPS[id].t)}" style="left:${x/4}%;top:${y/4.7}%;background:${c};color:${tc};animation-delay:${-i*.4}s">${t.startsWith('ic-')?IC[t.slice(3)]:t}</button>`).join('')}</div>`}
+function openPop(id,k){const p=POPS[id];if(!p)return;k=k||0;const st=p.steps?p.steps[k]:p;
+  const nav=p.steps?`<div class="row" style="justify-content:center;align-items:center;gap:12px"><button class="btn pk" id="pprev" ${k?'':'disabled'} aria-label="Назад">←</button><span style="font-weight:800">${k+1} / ${p.steps.length}</span><button class="btn" id="pnext" aria-label="Дальше">${k<p.steps.length-1?'Дальше →':'Ещё раз'}</button></div>`:'';
+  $('#pop').innerHTML=`${st.art?ART[st.art]:`<div class="big" style="${st.big.length>6?'font-size:clamp(28px,8vw,44px)':''}">${esc(st.big)}</div>`}<h3 id="popt">${esc(st.t)}</h3><p style="margin:0;font-weight:700">${esc(st.x)}</p>${nav}<button class="btn alt" id="popclose">Закрыть</button>`;
+  $('#modal').classList.add('on');
+  if(p.steps){$('#pnext').onclick=()=>openPop(id,(k+1)%p.steps.length);if(k)$('#pprev').onclick=()=>openPop(id,k-1);$(k?'#pnext':'#pnext').focus()}else $('#popclose').focus();
+  $('#popclose').onclick=closePop;if(!k&&p.fx)p.fx()}
+function closePop(){$('#modal').classList.remove('on');stopRing();$('#callic').classList.remove('ring')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pop]');if(!b)return;if(b.dataset.pop==='six'){sixSeven();toast('Пасхалка: поставь бюджет 6 700 ₸');return}openPop(b.dataset.pop)});
+$('#six').onclick=()=>$('#six').classList.remove('on');
+$('#peng').onclick=()=>openPop('penguin');
+function penguinWalk(){const p=$('#peng');p.classList.remove('walk');void p.offsetWidth;p.classList.add('walk')}
+setTimeout(penguinWalk,9000);setInterval(penguinWalk,45000);
+
+/* garland + falling words */
+function garland(){const g=$('#garland');const n=Math.max(10,Math.min(24,Math.round(innerWidth/60)));let h=`<svg viewBox="0 0 100 50" preserveAspectRatio="none"><path d="M0 8 Q25 64 50 8 Q75 64 100 8" fill="none" stroke="#23433E" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>`;const cols=['#D14D65','#FFA3A4','#FFF6EE','#E9C46A'];for(let i=0;i<n;i++){const x=(i+.5)/n*100,f=(x%50)/50,y=8+4*28*f*(1-f);const c=cols[i%4];h+=`<span class="bulb" style="left:${x}%;top:${y}px;background:${c};box-shadow:0 0 16px ${c};animation-delay:${i*.05}s,${(i%3)*.5}s"></span>`}g.innerHTML=h}
+garland();addEventListener('resize',()=>{clearTimeout(garland.t);garland.t=setTimeout(garland,300)});
+(()=>{const w=['фа','втфа','пепе','6-7','шнейне','*','prod','*','404','*'];let h='';for(let i=0;i<16;i++){h+=`<span class="fall" style="left:${(i*37)%100}%;font-size:${14+(i%4)*6}px;color:${['#FFF6EE','#FFA3A4','#23433E'][i%3]};animation-duration:${10+(i%5)*3}s;animation-delay:${-i*1.7}s">${w[i%w.length]}</span>`}$('#falls').innerHTML=h})();
+(()=>{let h='';for(let i=0;i<22;i++)h+=`<i class="star" aria-hidden="true" style="left:${(i*41)%100}%;top:${(i*29)%100}%;width:${2+i%3}px;height:${2+i%3}px;animation-delay:${i*.3}s"></i>`;document.body.dataset.stars=h})();
+
+/* ---------- store: Supabase или локальное демо ---------- */
+const CFG=window.SANTA_CONFIG||{};
+let sb=null,uid=null,demo=true,tgUser=null;
+const mem={docs:new Map(),subs:new Set()};
+function memNotify(){setTimeout(()=>mem.subs.forEach(f=>f()),0)}
+function memWatch(read,cb){const f=()=>cb(read());mem.subs.add(f);setTimeout(f,0);return ()=>mem.subs.delete(f)}
+const memApi={
+  async getRoom(c){return mem.docs.get('rooms/'+c)||null},
+  async createRoom(c,d){mem.docs.set('rooms/'+c,{...d,owner:uid,drawn:false});memNotify()},
+  async updateRoom(c,d){mem.docs.set('rooms/'+c,{...mem.docs.get('rooms/'+c),...d});memNotify()},
+  watchRoom(c,cb){return memWatch(()=>mem.docs.get('rooms/'+c)||null,cb)},
+  watchMembers(c,cb){return memWatch(()=>[...mem.docs].filter(([k])=>k.startsWith(`rooms/${c}/members/`)).map(([k,v])=>({id:k.split('/').pop(),...v})).sort((a,b)=>a.joined-b.joined),cb)},
+  async join(c,d){mem.docs.set(`rooms/${c}/members/${uid}`,{name:d.name,tg:d.tg||'',wish:[],joined:Date.now()});memNotify()},
+  async saveWish(c,items){const k=`rooms/${c}/members/${uid}`;mem.docs.set(k,{...mem.docs.get(k),wish:items});memNotify()},
+  async draw(c){const ids=[...mem.docs.keys()].filter(k=>k.startsWith(`rooms/${c}/members/`)).map(k=>k.split('/').pop());if(ids.length<3)throw {message:'need 3'};for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+    ids.forEach((g,i)=>mem.docs.set(`rooms/${c}/pairs/${g}`,{to:ids[(i+1)%ids.length],thread:'t-'+c+'-'+g}));await memApi.updateRoom(c,{drawn:true})},
+  watchPair(c,cb){return memWatch(()=>{const p=mem.docs.get(`rooms/${c}/pairs/${uid}`);if(!p)return null;const m=mem.docs.get(`rooms/${c}/members/${p.to}`)||{};return {to:p.to,thread:p.thread,name:m.name,tg:m.tg,wish:m.wish||[]}},cb)},
+  watchSantaThread(c,cb){return memWatch(()=>{const e=[...mem.docs].find(([k,v])=>k.startsWith(`rooms/${c}/pairs/`)&&v.to===uid);return e?e[1].thread:null},cb)},
+  watchMsgs(thread,cb){return memWatch(()=>mem.docs.get('msgs/'+thread)||[],cb)},
+  async send(thread,s,t){const a=mem.docs.get('msgs/'+thread)||[];mem.docs.set('msgs/'+thread,[...a,{s,t,at:Date.now()}]);memNotify()},
+  async myRooms(){return [...mem.docs.keys()].filter(k=>k.endsWith('/members/'+uid)).map(k=>{const c=k.split('/')[1];return {c,n:(mem.docs.get('rooms/'+c)||{}).name||c}})},
+  async getRing(){return null},
+  async uploadRing(file){return URL.createObjectURL(file)}
+};
+function sub(table,filter,fn){let t;const ch=sb.channel(table+'-'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table,filter},()=>{clearTimeout(t);t=setTimeout(fn,150)}).subscribe();return()=>{clearTimeout(t);sb.removeChannel(ch)}}
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const mapRoom=d=>d&&{name:d.name,budget:d.budget,date:d.draw_date,gift:d.gift_date,owner:d.owner,drawn:d.drawn};
+const sbApi={
+  async getRoom(c){return mapRoom(ok(await sb.from('rooms').select('*').eq('code',c).maybeSingle()))},
+  async createRoom(c,d){ok(await sb.from('rooms').insert({code:c,name:d.name,budget:d.budget,draw_date:d.date||null,gift_date:d.gift||null}))},
+  async updateRoom(c,d){ok(await sb.from('rooms').update({budget:d.budget,draw_date:d.date||null,gift_date:d.gift||null}).eq('code',c))},
+  watchRoom(c,cb,err){const load=async()=>{try{cb(await sbApi.getRoom(c))}catch(e){err&&err(e)}};load();return sub('rooms',`code=eq.${c}`,load)},
+  watchMembers(c,cb){const load=async()=>{try{const [ms,w]=await Promise.all([sb.from('members').select('user_id,name,tg,joined').eq('room',c).order('joined'),sb.from('wishes').select('items').eq('room',c).eq('user_id',uid).maybeSingle()]);
+      cb((ms.data||[]).map(m=>({id:m.user_id,name:m.name,tg:m.tg,joined:m.joined,wish:m.user_id===uid?((w.data&&w.data.items)||[]):undefined})))}catch(e){}};
+    load();const a=sub('members',`room=eq.${c}`,load),b=sub('wishes',`room=eq.${c}`,load);return()=>{a();b()}},
+  async join(c,d){ok(await sb.from('members').insert({room:c,name:d.name}));ok(await sb.from('wishes').upsert({room:c,user_id:uid,items:[]}))},
+  async saveWish(c,items){ok(await sb.from('wishes').upsert({room:c,user_id:uid,items}))},
+  async draw(c){ok(await sb.rpc('draw_room',{p_code:c}))},
+  watchPair(c,cb){const load=async()=>{try{const d=ok(await sb.rpc('my_assignment',{p_code:c}));const a=d&&d[0];cb(a?{to:a.receiver,thread:a.thread,name:a.name,tg:a.tg,wish:a.items||[]}:null)}catch(e){}};
+    load();const t=setInterval(load,30000),u=sub('rooms',`code=eq.${c}`,load);return()=>{clearInterval(t);u()}},
+  watchSantaThread(c,cb){const load=async()=>{try{cb(ok(await sb.rpc('my_santa_thread',{p_code:c}))||null)}catch(e){}};load();const t=setInterval(load,60000),u=sub('rooms',`code=eq.${c}`,load);return()=>{clearInterval(t);u()}},
+  watchMsgs(thread,cb){const load=async()=>{try{const d=ok(await sb.from('messages').select('from_santa,body,created_at').eq('thread',thread).order('created_at').limit(300));cb(d.map(m=>({s:m.from_santa,t:m.body,at:Date.parse(m.created_at)})))}catch(e){}};load();return sub('messages',`thread=eq.${thread}`,load)},
+  async send(thread,s,t){ok(await sb.from('messages').insert({thread,from_santa:s,body:t}))},
+  async myRooms(){if(!uid)return [];try{const d=ok(await sb.from('members').select('room,rooms(name)').eq('user_id',uid));return d.map(r=>({c:r.room,n:r.rooms?r.rooms.name:r.room}))}catch(e){return []}},
+  async getRing(){try{const d=ok(await sb.from('settings').select('value').eq('key','ringtone').maybeSingle());return d&&d.value}catch(e){return null}},
+  async uploadRing(file){const ext=(file.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp3';const path=`ringtone-${Date.now()}.${ext}`;
+    ok(await sb.storage.from('ringtones').upload(path,file,{contentType:file.type||'audio/mpeg',upsert:true}));const url=sb.storage.from('ringtones').getPublicUrl(path).data.publicUrl;
+    ok(await sb.from('settings').upsert({key:'ringtone',value:{url,name:file.name.slice(0,80)}}));return url}
+};
+let api=memApi;
+function writeErr(e){const c=e&&e.code,m=String(e&&e.message||'');if(c==='42501'||/row-level security/i.test(m))toast('Нет прав на это действие.');else if(/need 3/.test(m))toast('Для жеребьёвки нужно минимум 3 человека.');else if(/already drawn/.test(m))toast('Жеребьёвка уже прошла.');else if(/JWT|session|auth/i.test(m)){toast('Сессия истекла — войди заново.');openLogin()}else toast('Не получилось сохранить. Попробуй ещё раз.')}
+
+/* ---------- state + views ---------- */
+const S={code:null,room:null,members:[],pair:null,unsubs:[],prevCount:0};
+function stopWatch(){S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[]}
+function genCode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function route(){const h=location.hash.slice(1);stopWatch();window.scrollTo(0,0);if(!demo&&!uid)return viewLogin();if(h.startsWith('r-'))return openRoom(h.slice(2).toUpperCase());if(h==='create')return viewCreate();viewHome()}
+function go(h){if(location.hash==='#'+h)route();else location.hash=h}
+$('#home').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};
+addEventListener('hashchange',route);
+const demoNote=()=>demo?`<div class="notice">Демо-режим: Supabase ещё не подключён (config.js), комнаты живут только в этой вкладке.</div>`:'';
+const tgField=(id,st)=>demo?`<div style="${st}"><label class="l" for="${id}">Telegram (необязательно)</label><input class="field" id="${id}" maxlength="33" placeholder="@username" autocomplete="off" style="width:100%"></div>`:'';
+const myTg=id=>demo?cleanTg(($('#'+id)||{}).value):'';
+const myFirstName=()=>tgUser&&tgUser.name?String(tgUser.name).split(' ')[0].slice(0,24):'';
+
+async function viewHome(){
+  $('#hero').innerHTML=`<div class="wrap hero"><div class="copy">
+    <h1>Тайный Санта, но с мемами</h1>
+    <p class="lead">Создай комнату, задай бюджет на одного Санту и отправь друзьям код. Каждый пишет имя — и его подарок появляется под ёлкой.</p>
+    ${demoNote()}
+    <div class="row"><button class="btn" id="toCreate">Создать комнату</button></div>
+    <form class="card row" id="joinCode" style="padding:10px;align-items:center"><label class="sr" for="jc">Код комнаты</label><input class="field" id="jc" placeholder="Код комнаты, например FA67XK" maxlength="8" autocomplete="off" style="border:0;text-transform:uppercase"><button class="btn alt">Войти</button></form>
+    <p style="margin:0;font-weight:800;color:#10231F">Потыкай игрушки на ёлке.</p>
+  </div><div class="scene">${treeHTML()}</div></div>`;
+  $('#toCreate').onclick=()=>go('create');
+  $('#joinCode').onsubmit=e=>{e.preventDefault();const c=$('#jc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4)return toast('Код — это 6 букв и цифр');go('r-'+c)};
+  const mine=await api.myRooms();
+  $('#lower').innerHTML=`${document.body.dataset.stars}<div class="wrap" style="position:relative;z-index:2;display:flex;flex-direction:column;gap:28px">
+   <h2>Как это работает</h2>
+   <div class="steps">
+    <div class="step"><b>1</b><h3 style="font-size:18px;margin:8px 0 6px">Комната</h3><p class="muted" style="margin:0">Название, дата жеребьёвки и бюджет на одного Санту.</p></div>
+    <div class="step"><b>2</b><h3 style="font-size:18px;margin:8px 0 6px">Под ёлку</h3><p class="muted" style="margin:0">Друзья вводят код, пишут имя и вишлист с ценами.</p></div>
+    <div class="step"><b>3</b><h3 style="font-size:18px;margin:8px 0 6px">Жеребьёвка</h3><p class="muted" style="margin:0">Создатель жмёт кнопку — каждый открывает свою карточку «кому ты даришь».</p></div>
+   </div>
+   <div id="ringBox"></div>
+   ${mine.length?`<div><h3 style="font-size:20px;margin-bottom:12px">Мои комнаты</h3><div class="rooms">${mine.map(r=>`<button class="chip" data-go="${esc(r.c)}">${esc(r.n)} · ${esc(r.c)}</button>`).join('')}</div></div>`:''}
+  </div>`;
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go('r-'+b.dataset.go));
+  renderRingBox();
+}
+
+function viewCreate(){
+  const tomorrow=new Date(Date.now()+864e5*14).toISOString().slice(0,10),giftDay=new Date(Date.now()+864e5*28).toISOString().slice(0,10);
+  $('#hero').innerHTML=`<div class="wrap hero"><div class="copy">
+    <h1>Новая комната</h1>
+    ${demoNote()}
+    <form class="card" id="cf" style="display:flex;flex-direction:column;gap:16px">
+      <div><label class="l" for="rn">Название</label><input class="field" id="rn" required maxlength="40" value="Новый год 2027" style="width:100%"></div>
+      <div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><label class="l" for="bd">Бюджет на одного Санту</label><b id="bdv" style="font:900 28px Unbounded">10 000 ₸</b></div>
+        <input type="range" id="bd" min="2000" max="100000" step="100" value="10000">
+        <div class="row presets" id="pr">${[5000,10000,15000,20000,6700].map(v=>`<button type="button" data-v="${v}">${v===6700?'6-7':v.toLocaleString('ru-RU')}</button>`).join('')}</div></div>
+      <div class="row"><div style="flex:1 1 160px"><label class="l" for="dt">Жеребьёвка</label><input class="field" type="date" id="dt" value="${tomorrow}" style="width:100%"></div>
+      <div style="flex:1 1 160px"><label class="l" for="gd">День раздачи подарков</label><input class="field" type="date" id="gd" value="${giftDay}" style="width:100%"></div></div>
+      <div class="row"><div style="flex:1 1 160px"><label class="l" for="yn">Твоё имя</label><input class="field" id="yn" required maxlength="24" placeholder="Как тебя подписать" value="${esc(myFirstName())}" style="width:100%"></div>
+      ${tgField('ytg','flex:1 1 160px')}</div>
+      <button class="btn">Создать и встать под ёлку</button>
+    </form></div><div class="scene">${treeHTML()}</div></div>`;
+  const bd=$('#bd'),upd=()=>{const v=+bd.value;$('#bdv').textContent=money(v);document.querySelectorAll('#pr button').forEach(b=>b.classList.toggle('on',+b.dataset.v===v))};
+  bd.oninput=()=>{upd();if(+bd.value===6700)sixSeven()};
+  document.querySelectorAll('#pr button').forEach(b=>b.onclick=()=>{bd.value=b.dataset.v;upd();if(+b.dataset.v===6700)sixSeven()});upd();
+  $('#cf').onsubmit=async e=>{e.preventDefault();if(!uid)return openLogin();const name=$('#yn').value.trim(),rn=$('#rn').value.trim();if(!name||!rn)return;
+    const btn=e.submitter;btn.disabled=true;let code=genCode();
+    try{for(let i=0;i<3&&await api.getRoom(code);i++)code=genCode();
+      await api.createRoom(code,{name:rn,budget:+bd.value,date:$('#dt').value,gift:$('#gd').value});
+      await api.join(code,{name,tg:myTg('ytg')});
+      toast('Охаёшечки-даттебаёшечки! Комната создана.');go('r-'+code)}catch(err){btn.disabled=false;writeErr(err)}};
+  $('#lower').innerHTML=`${document.body.dataset.stars}<div class="wrap" style="position:relative;z-index:2"><h2>Бюджет — главное правило</h2><p class="muted" style="max-width:36em">Он виден всем в комнате, а полоска в вишлисте подсказывает, если хотелки не влезают. Пасхалка: поставь 6 700 ₸.</p></div>`;
+}
+
+function openRoom(code){
+  S.code=code;S.seen=new Set();S.wishN=undefined;S.msgN={};S.room=undefined;S.members=[];S.pair=null;S.prevCount=0;
+  $('#hero').innerHTML=`<div class="wrap hero"><div class="copy" id="info"><h1>Ищем комнату…</h1></div><div class="scene">${treeHTML()}<div class="gifts" id="gifts"></div></div></div>`;
+  $('#lower').innerHTML=`${document.body.dataset.stars}<div class="wrap grid2" id="low"></div>`;
+  const t=setTimeout(()=>{if(S.room===undefined)$('#info').innerHTML=`<h1>Связь с ёлкой барахлит</h1><p class="lead">Данные пока не дошли. Подожди немного.</p>`},10000);
+  S.unsubs.push(api.watchRoom(code,r=>{clearTimeout(t);S.room=r;renderRoom()},()=>{clearTimeout(t);S.room=null;renderRoom()}));
+  S.unsubs.push(api.watchMembers(code,m=>{S.members=m;renderRoom()}));
+  S.msgsK=[];S.msgsS=[];S.giver=null;S.tab=S.tab||'kid';
+  if(uid){let uk=null,us=null;
+    S.unsubs.push(api.watchPair(code,p=>{const th=p&&p.thread;if(th!==(S.pair&&S.pair.thread)){if(uk)uk();uk=th?api.watchMsgs(th,m=>{S.msgsK=m;renderChat()}):null}S.pair=p;renderReveal();renderChat()}));
+    S.unsubs.push(api.watchSantaThread(code,g=>{if(g===S.giver)return;S.giver=g;if(us)us();us=g?api.watchMsgs(g,m=>{S.msgsS=m;renderChat()}):null;renderChat()}));
+    S.unsubs.push(()=>{uk&&uk();us&&us()})}
+}
+const me=()=>S.members.find(m=>m.id===uid);
+const body=(mm,o)=>({name:mm.name,tg:mm.tg||'',joined:mm.joined||Date.now(),wish:mm.wish||[],...o});
+function plural(n,a,b,c){n=Math.abs(n)%100;const k=n%10;return n>10&&n<20?c:k===1?a:k>1&&k<5?b:c}
+function fmtDate(d){return d?new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—'}
+function renderRoom(){
+  const r=S.room;
+  if(r===undefined)return;
+  if(r===null){$('#info').innerHTML=`<h1>Такой комнаты нет</h1><p class="lead">Проверь код — или создай свою.</p><div class="row"><button class="btn" id="tc">Создать комнату</button></div>`;$('#tc').onclick=()=>go('create');$('#low').innerHTML='';return}
+  const m=me(),owner=r.owner===uid;
+  if(!$('#roomInfo')){
+    $('#info').innerHTML=`<div id="roomInfo" style="display:flex;flex-direction:column;gap:18px">
+      <div class="row" style="align-items:center"><button class="chip dk" id="copy" aria-label="Скопировать код комнаты">код ${esc(S.code)} <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFA3A4" stroke-width="2.4" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button><span id="ownerTag"></span></div>
+      <h1 id="rname"></h1>
+      <div class="stats"><div class="stat" style="background:var(--pine);color:#fff"><small style="color:var(--pink)">бюджет на одного</small><b id="rb"></b></div><div class="stat" style="background:var(--pink);color:var(--pine)"><small>жеребьёвка</small><b id="rd"></b></div><div class="stat" style="background:var(--redd);color:#fff"><small>день раздачи</small><b id="rg"></b><span id="rgl" style="font-weight:800;font-size:13px"></span></div><div class="stat" style="background:#fff;color:var(--pine)"><small>под ёлкой</small><b id="rc"></b></div></div>
+      <div id="editBox"></div>
+      ${demoNote()}
+      <div id="joinBox"></div></div>`;
+    $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(S.code);toast('Код скопирован — кидай друзьям')}catch(e){toast('Код комнаты: '+S.code)}};
+  }
+  $('#rname').textContent=r.name;$('#rb').textContent=money(r.budget);$('#rc').textContent=S.members.length+' чел.';
+  $('#rd').textContent=fmtDate(r.date);$('#rg').textContent=fmtDate(r.gift);
+  const dl=r.gift?Math.ceil((new Date(r.gift+'T00:00')-new Date(new Date().toDateString()))/864e5):null;
+  $('#rgl').textContent=dl==null?'':dl>0?`через ${dl} ${plural(dl,'день','дня','дней')}`:dl===0?'сегодня!':'уже прошёл';
+  $('#ownerTag').innerHTML=owner?'<span class="chip">ты создатель</span>':'';
+  const eb=$('#editBox');
+  if(owner&&eb.dataset.s!=='1'){eb.dataset.s='1';eb.innerHTML=`<details class="card" style="padding:14px 18px"><summary style="font-weight:800;cursor:pointer;min-height:28px">Изменить бюджет и даты</summary>
+    <form id="ef" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"><div class="row">
+    <div style="flex:1 1 140px"><label class="l" for="eb">Бюджет, ₸</label><input class="field" id="eb" inputmode="numeric" style="width:100%"></div>
+    <div style="flex:1 1 140px"><label class="l" for="ed">Жеребьёвка</label><input class="field" type="date" id="ed" style="width:100%"></div>
+    <div style="flex:1 1 140px"><label class="l" for="eg">День раздачи</label><input class="field" type="date" id="eg" style="width:100%"></div></div>
+    <button class="btn alt">Сохранить</button></form></details>`;
+    $('#eb').value=r.budget;$('#ed').value=r.date||'';$('#eg').value=r.gift||'';
+    $('#ef').onsubmit=async e=>{e.preventDefault();const b=+$('#eb').value.replace(/\D/g,'');if(!b)return toast('Укажи бюджет');try{await api.updateRoom(S.code,{budget:b,date:$('#ed').value,gift:$('#eg').value});S.six=b===6700?0:1;toast('Сохранено')}catch(err){writeErr(err)}}}
+  if(r.budget===6700&&!S.six){S.six=1;setTimeout(sixSeven,600)}
+  const jb=$('#joinBox');
+  if(!m&&jb.dataset.s!=='join'){jb.dataset.s='join';
+    jb.innerHTML=r.drawn?`<div class="notice">Жеребьёвка уже прошла — новых гостей не берём.</div>`:`<form class="card row" id="jf" style="padding:10px"><label class="sr" for="jn">Твоё имя</label><input class="field" id="jn" maxlength="24" placeholder="Твоё имя" required value="${esc(myFirstName())}" style="flex:2 1 160px">${demo?'<label class="sr" for="jtg">Telegram</label><input class="field" id="jtg" maxlength="33" placeholder="@telegram (необяз.)" autocomplete="off" style="flex:1 1 140px">':''}<button class="btn" style="flex:1 1 180px">Положить под ёлку</button></form>`;
+    const f=$('#jf');if(f)f.onsubmit=async e=>{e.preventDefault();if(!uid)return openLogin();const n=$('#jn').value.trim();if(!n)return;if(n==='67'||n==='6-7')sixSeven();
+      try{await api.join(S.code,{name:n,tg:myTg('jtg')});toast(`Охаёшечки-даттебаёшечки, ${n}! Ты под ёлкой.`)}catch(err){writeErr(err)}}}
+  else if(m&&jb.dataset.s!=='in'){jb.dataset.s='in';jb.innerHTML=`<p style="margin:0;font-weight:800">Ты под ёлкой как <span id="myn"></span>. Заполни вишлист ниже.</p>`}
+  if(m&&$('#myn'))$('#myn').textContent=m.name;
+  /* gifts */
+  if(S.members.length>S.prevCount&&S.prevCount>0)garland();
+  S.prevCount=S.members.length;
+  S.seen=S.seen||new Set();const seen=S.seen;
+  $('#gifts').innerHTML=S.members.length?S.members.map((x,i)=>`<div class="gift${x.id===uid?' me':''}${seen.has(x.id)?'':' new'}" style="animation-delay:${seen.size?0:i*.08}s">${giftSVG(i,48+(i*7)%26)}<span class="tag">${esc(x.name)}</span>${x.tg?`<a class="tg" href="https://t.me/${esc(x.tg)}" target="_blank" rel="noopener">@${esc(x.tg)}</a>`:'<span class="tg" aria-hidden="true">&nbsp;</span>'}</div>`).join(''):`<p style="font-weight:800;margin:20px 0 0">Под ёлкой пока пусто</p>`;
+  S.members.forEach(x=>S.seen.add(x.id));
+  renderLow();
+}
+function renderLow(){
+  const r=S.room,m=me();if(!r)return;
+  if(!$('#wishCol')){
+    $('#low').innerHTML=`<div id="wishCol" style="display:flex;flex-direction:column;gap:16px"></div><div id="revCol" style="display:flex;flex-direction:column;gap:16px"></div><div id="chatCol" style="flex:1 1 100%"></div>`;
+  }
+  const wc=$('#wishCol');
+  if(!m){wc.innerHTML=`<h2>Вишлист</h2><p class="muted">Сначала положи своё имя под ёлку — потом можно будет написать хотелки.</p>`;wc.dataset.s='';}
+  else{
+    if(wc.dataset.s!=='w'){wc.dataset.s='w';wc.innerHTML=`<h2>Мой вишлист</h2><p class="muted" style="margin:0">Его увидит только твой Санта.</p>
+      <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,163,164,.3);border-radius:20px;padding:16px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;font-size:14px"><span id="sum"></span><span id="ml"></span></div><div class="meter"><i id="mb"></i></div></div>
+      <div id="wl" style="display:flex;flex-direction:column;gap:10px"></div>
+      <form id="wf" style="display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.07);border:1.5px dashed var(--pink);border-radius:20px;padding:12px"><div class="row"><label class="sr" for="wt">Что хочешь</label><input class="field" id="wt" maxlength="80" placeholder="Что хочешь" style="flex:3 1 200px"><label class="sr" for="wp">Цена, ₸</label><input class="field" id="wp" inputmode="numeric" maxlength="7" placeholder="Цена, ₸" style="flex:1 1 110px"></div><label class="sr" for="wlk">Ссылка</label><input class="field" id="wlk" type="url" maxlength="300" placeholder="Ссылка на товар (необязательно), https://…" style="width:100%;flex:none;height:48px"><button class="btn pk" style="align-self:flex-start">Добавить</button></form>`;
+      $('#wf').onsubmit=async e=>{e.preventDefault();const mm=me();const t=$('#wt').value.trim();if(!t||!mm)return;const p=+$('#wp').value.replace(/\D/g,'')||0;const l=$('#wlk').value.trim();if(p>S.room.budget)return greedy(p,S.room.budget);
+        const wish=[...(mm.wish||[]),{t,p,l:/^https:\/\//.test(l)?l:''}].slice(0,15);
+        try{await api.saveWish(S.code,wish);$('#wt').value='';$('#wp').value='';$('#wlk').value='';if(p===67||p===6700)sixSeven()}catch(err){writeErr(err)}};}
+    const w=m.wish||[],tot=w.reduce((a,b)=>a+(+b.p||0),0),over=tot>r.budget;
+    $('#sum').textContent=`в вишлисте: ${money(tot)} при бюджете ${money(r.budget)}`;
+    $('#ml').textContent=w.length?(over?'не все влезут — Санта выберет':'всё влезает'):'';
+    $('#ml').style.color=over?'#FFA3A4':'#BFEDE6';
+    const mb=$('#mb');mb.style.width=Math.min(100,r.budget?tot/r.budget*100:0)+'%';mb.style.background=over?'#D14D65':'#4DA99D';
+    const wn=S.wishN??w.length;S.wishN=w.length;
+    $('#wl').innerHTML=w.length?w.map((x,i)=>`<div class="wish${i>=wn?' new':''}"><div class="n" style="background:${PAL[i%PAL.length][1]}">${i+1}</div><div class="t">${x.l?`<a href="${esc(x.l)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:esc(x.t)}</div><div class="p">${x.p?money(x.p):''}</div><button class="x" data-del="${i}" aria-label="Удалить: ${esc(x.t)}"><svg width="16" height="16" viewBox="0 0 16 16" stroke="#B0344C" stroke-width="2.4" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>`).join(''):`<p class="muted" style="margin:0">Пока пусто. Добавь хотя бы 3 пункта — Санте будет из чего выбрать.</p>`;
+    document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const mm=me();const wish=(mm.wish||[]).filter((_,j)=>j!==+b.dataset.del);try{await api.saveWish(S.code,wish)}catch(err){writeErr(err)}});
+  }
+  renderReveal();renderChat();
+}
+function renderReveal(){
+  const rc=$('#revCol'),r=S.room;if(!rc||!r)return;const m=me(),owner=r.owner===uid;
+  let h='';
+  if(!r.drawn){
+    h=`<h2>Жеребьёвка</h2><div class="flip"><div class="flipin" style="min-height:220px"><div class="face front" style="cursor:default"><svg width="80" height="70" viewBox="0 0 64 56" aria-hidden="true"><rect x="6" y="18" width="52" height="36" rx="5" fill="#fff"/><rect x="2" y="12" width="60" height="10" rx="4" fill="#FFA3A4"/><rect x="27" y="12" width="10" height="42" fill="#D14D65" opacity=".7"/></svg><b style="font:900 22px Unbounded">Ждём всех под ёлкой</b><span style="font-weight:700">Карточка «кому ты даришь» откроется после жеребьёвки</span></div></div></div>`;
+    if(owner)h+=`<button class="btn" id="draw" style="min-height:56px;font-size:18px">Провести жеребьёвку (${S.members.length} чел.)</button><p class="muted" style="margin:0;font-size:14px">После жеребьёвки новые гости не смогут зайти.</p>`;
+    else h+=`<p class="muted" style="margin:0">Жеребьёвку проводит создатель комнаты.</p>`;
+  } else if(!m){h=`<h2>Жеребьёвка прошла</h2><p class="muted">Ты не в этой комнате.</p>`}
+  else{
+    const tgt=S.pair&&{name:S.pair.name,wish:S.pair.wish};
+    const w=(tgt&&tgt.wish)||[];
+    h=`<h2>Кому ты даришь</h2><div class="flip${S.flipped?' on':''}" id="flip"><div class="flipin" style="min-height:300px">
+      <button class="face front" id="flipb"><b style="font:900 26px Unbounded">Открыть карточку</b><span style="font-weight:700">только тебе, никому не показывай</span></button>
+      <div class="face back"><span style="font-weight:800">тебе выпал(а)</span><b style="font:900 clamp(30px,5vw,44px) Unbounded" id="tn"></b><span style="font-weight:800">бюджет ${money(r.budget)}</span>
+      <div style="display:flex;flex-direction:column;gap:6px;width:100%;margin-top:8px;text-align:left">${w.length?w.map(x=>`<div style="background:#fff;border-radius:12px;padding:8px 12px;font-weight:800;display:flex;justify-content:space-between;gap:8px"><span>${x.l?`<a href="${esc(x.l)}" target="_blank" rel="noopener" style="color:#B0344C">${esc(x.t)}</a>`:esc(x.t)}</span><span style="white-space:nowrap">${x.p?money(x.p):''}</span></div>`).join(''):'<div style="font-weight:700;text-align:center">Вишлист пока пуст — загляни позже</div>'}</div>
+      <button class="btn alt" id="flipback" style="margin-top:10px;min-height:44px">Скрыть</button></div></div></div>
+      <p class="muted" style="margin:0;font-size:14px">Подари так, чтобы сказали «я тебя могну».</p>`;
+    rc.innerHTML=h;
+    $('#tn').textContent=tgt?tgt.name:'…';
+    $('#flipb').onclick=()=>{S.flipped=true;$('#flip').classList.add('on');beep([[659,.1],[784,.1],[988,.2]])};
+    $('#flipback').onclick=()=>{S.flipped=false;$('#flip').classList.remove('on')};
+    return;
+  }
+  rc.innerHTML=h;
+  const d=$('#draw');if(d)d.onclick=doDraw;
+}
+
+function renderChat(){
+  const cc=$('#chatCol'),r=S.room;if(!cc||!r)return;const m=me();
+  if(!r.drawn||!m){cc.innerHTML=r.drawn||!m?'':`<div class="chat"><h2>Анонимный чат</h2><p class="muted" style="margin:0">Откроется после жеребьёвки: сможешь тайно спросить подопечного, что ему подарить, и ответить своему Санте.</p></div>`;cc.dataset.s='';return}
+  if(cc.dataset.s!=='1'){cc.dataset.s='1';cc.innerHTML=`<div class="chat"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><h2>Анонимный чат</h2>
+    <div class="tabs" role="tablist"><button role="tab" id="tabK" data-t="kid">Моему подопечному</button><button role="tab" id="tabS" data-t="santa">Моему Санте</button></div></div>
+    <p class="muted" id="chatHint" style="margin:0"></p><div class="msgs" id="msgs" aria-live="polite"></div>
+    <form id="chf" class="row"><label class="sr" for="cht">Сообщение</label><input class="field" id="cht" maxlength="500" autocomplete="off" placeholder="Напиши сообщение" style="flex:1 1 220px"><button class="btn pk">Отправить</button></form></div>`;
+    cc.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderChat()});
+    $('#chf').onsubmit=async e=>{e.preventDefault();const t=$('#cht').value.trim();if(!t)return;const kid=S.tab==='kid';const th=kid?(S.pair&&S.pair.thread):S.giver;if(!th)return toast(kid?'Подопечный ещё не найден':'Твой Санта ещё не найден');
+      $('#cht').value='';try{await api.send(th,kid,t)}catch(err){$('#cht').value=t;writeErr(err)}}}
+  const kid=S.tab==='kid';$('#tabK').setAttribute('aria-selected',kid);$('#tabS').setAttribute('aria-selected',!kid);
+  const tgt=S.pair&&{name:S.pair.name};
+  $('#chatHint').textContent=kid?`Пишешь подопечному${tgt?' ('+tgt.name+')':''} от имени «Тайного Санты» — твоё имя не увидят.`:'Здесь пишет твой Санта. Отвечай — он не узнает, что ты знаешь… ну ты понял.';
+  const list=kid?S.msgsK:S.msgsS,box=$('#msgs');
+  const key=S.tab,prevN=(S.msgN||{})[key]??list.length;S.msgN={...(S.msgN||{}),[key]:list.length};
+  box.innerHTML=list.length?list.map((x,i)=>{const mine=kid?x.s:!x.s;const who=mine?'ты':kid?(tgt?tgt.name:'подопечный'):'Тайный Санта';return `<div class="msg ${mine?'out':'in'}${i>=prevN?' new':''}"><small>${esc(who)} · ${new Date(x.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small>${esc(x.t)}</div>`}).join(''):`<p class="muted" style="margin:auto;text-align:center">${kid?'Спроси что-нибудь, например: «Какой у тебя размер носков?»':'Твой Санта пока молчит. Можешь написать первым.'}</p>`;
+  box.scrollTop=box.scrollHeight;
+}
+
+const LIPS=`<svg width="200" height="150" viewBox="0 0 200 150" aria-hidden="true"><g style="animation:wob 1.2s ease-in-out infinite;transform-origin:100px 80px"><path d="M20 76 Q52 34 84 52 Q100 60 116 52 Q148 34 180 76 Q140 82 100 78 Q60 82 20 76Z" fill="#D14D65"/><path d="M20 76 Q60 84 100 80 Q140 84 180 76 Q150 132 100 134 Q50 132 20 76Z" fill="#B0344C"/><path d="M58 100 Q100 116 142 100" stroke="#FFA3A4" stroke-width="7" fill="none" stroke-linecap="round" opacity=".8"/><path d="M60 56 Q72 48 84 56" stroke="#FFA3A4" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/></g><g transform="rotate(-14 150 40)"><rect x="104" y="16" width="92" height="40" rx="8" fill="#fff" stroke="#B0344C" stroke-width="4"/><text x="150" y="44" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="17" fill="#B0344C">НЕЛЬЗЯ</text></g></svg>`;
+const WTF=`<svg width="170" height="150" viewBox="0 0 170 150" aria-hidden="true"><g style="animation:wob .9s ease-in-out infinite;transform-origin:85px 80px"><circle cx="85" cy="78" r="58" fill="#FFD166"/><circle cx="85" cy="78" r="58" fill="#E9A93A" opacity=".25" transform="translate(14 0) scale(.84 1)"/><ellipse cx="62" cy="66" rx="16" ry="20" fill="#fff"/><ellipse cx="108" cy="66" rx="16" ry="20" fill="#fff"/><circle cx="62" cy="70" r="7" fill="#10231F"/><circle cx="108" cy="70" r="7" fill="#10231F"/><path d="M44 40 Q58 30 72 40 M98 40 Q112 30 126 40" stroke="#10231F" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="85" cy="110" rx="13" ry="16" fill="#10231F"/><ellipse cx="85" cy="116" rx="8" ry="7" fill="#D14D65"/><path d="M20 96 Q12 70 30 60 Q40 84 34 104Z M150 96 Q158 70 140 60 Q130 84 136 104Z" fill="#F2C29B"/></g><text x="150" y="30" font-family="Unbounded,sans-serif" font-weight="900" font-size="30" fill="#D14D65">?!</text></svg>`;
+const E403=`<svg width="220" height="150" viewBox="0 0 220 150" aria-hidden="true"><rect x="10" y="10" width="200" height="130" rx="14" fill="#10231F"/><rect x="10" y="10" width="200" height="24" rx="12" fill="#23433E"/><circle cx="28" cy="22" r="5" fill="#D14D65"/><circle cx="44" cy="22" r="5" fill="#E9C46A"/><circle cx="60" cy="22" r="5" fill="#4DA99D"/><text x="24" y="58" font-family="monospace" font-size="12" fill="#4DA99D">$ santa buy --gift</text><text x="110" y="104" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="44" fill="#D14D65">403</text><text x="110" y="126" text-anchor="middle" font-family="monospace" font-size="13" fill="#FFA3A4">budget exceeded</text><rect x="168" y="114" width="9" height="15" fill="#4DA99D" style="animation:tw .8s steps(1) infinite"/></svg>`;
+const HOUSE=`<svg width="200" height="150" viewBox="0 0 200 150" aria-hidden="true"><path d="M30 70 L100 18 L170 70Z" fill="#D14D65"/><rect x="44" y="68" width="112" height="72" rx="4" fill="#FFF6EE" stroke="#23433E" stroke-width="3"/><rect x="88" y="98" width="26" height="42" fill="#4DA99D"/><rect x="56" y="82" width="22" height="20" fill="#9FD8EF" stroke="#23433E" stroke-width="2"/><rect x="124" y="82" width="22" height="20" fill="#9FD8EF" stroke="#23433E" stroke-width="2"/><g transform="rotate(10 160 34)"><rect x="128" y="18" width="66" height="30" rx="6" fill="#E9C46A" stroke="#23433E" stroke-width="2"/><text x="161" y="39" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="900" font-size="15" fill="#23433E">∞ ₸</text></g><g style="animation:bob 1s ease-in-out infinite"><ellipse cx="42" cy="132" rx="12" ry="9" fill="#10231F"/><circle cx="32" cy="126" r="6" fill="#10231F"/><path d="M36 138l-6 6M44 140l0 7M50 136l6 6M28 122l-6-6M34 120l0-7" stroke="#10231F" stroke-width="2.5" stroke-linecap="round"/></g></svg>`;
+const GREEDY=[['А губа не дура','Санта не банкомат.',()=>LIPS],['Втфа?!','Это бюджет на весь отдел, а не на одного.',()=>WTF],['403 Forbidden','Ревью не пройдено: цена выше лимита комнаты.',()=>E403],['Это не баг, это ипотека','Давай что-нибудь попроще.',()=>HOUSE],['Но для чего?','Санта всё равно столько не потратит.',()=>ART.penguin]];
+let greedyN=0;
+function greedy(p,b){const [t,x,img]=greedyN++===0?GREEDY[0]:GREEDY[1+Math.floor(Math.random()*(GREEDY.length-1))];stopRing();
+  $('#pop').innerHTML=`${img()}<h3 id="popt">${esc(t)}</h3><p style="margin:0;font-weight:700">${esc(x)}</p><p style="margin:0;font-weight:800;color:#B0344C">${money(p)} при лимите ${money(b)}</p><button class="btn alt" id="popclose">Ладно, поищу дешевле</button>`;
+  $('#modal').classList.add('on');$('#popclose').focus();$('#popclose').onclick=closePop;beep([[330,.15],[262,.3]]);$('#wp').classList.add('bad');setTimeout(()=>$('#wp')&&$('#wp').classList.remove('bad'),900)}
+async function doDraw(){
+  if(S.members.length<3)return toast('Для жеребьёвки нужно минимум 3 человека.');
+  const b=$('#draw');b.disabled=true;b.textContent='Крутим барабан…';
+  try{await api.draw(S.code);toast('Готово! Открывай свою карточку.');garland()}
+  catch(err){b.disabled=false;b.textContent='Провести жеребьёвку';writeErr(err)}
+}
+
+
+/* ---------- ringtone: загружает создатель сайта ---------- */
+let isSiteOwner=false;
+const isAudio=f=>/^audio\//.test(f.type)||/\.(mp3|m4a|ogg|wav|aac)$/i.test(f.name);
+async function loadRing(){const v=await api.getRing();if(v&&/^https:\/\//.test(v.url)){ringUrl=v.url;ringName=String(v.name||'');renderRingBox()}}
+let ringName='';
+async function uploadRing(file){if(!file)return;if(!isAudio(file))return toast('Нужен аудиофайл (mp3)');if(file.size>8e6)return toast('Файл больше 8 МБ — обрежь рингтон покороче');
+  const st=$('#ringst');st.textContent='Загружаю…';
+  try{ringUrl=await api.uploadRing(file);ringName=file.name;renderRingBox();toast('Рингтон заменён. Жми «Санта звонит»!');ring()}catch(err){st.textContent='Не получилось загрузить';writeErr(err)}}
+function renderRingBox(){const b=$('#ringBox');if(!b)return;if(!isSiteOwner){b.innerHTML='';return}
+  b.innerHTML=`<div class="step" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between"><div style="flex:1 1 260px"><h3 style="font-size:18px;margin-bottom:6px">Рингтон «Санта звонит»</h3><p class="muted" style="margin:0" id="ringst"></p><p class="muted" style="margin:4px 0 0;font-size:13px">Этот блок видишь только ты — @${esc(CFG.adminTelegram||'')}.</p></div>
+  <div class="row">${ringUrl?'<button class="btn alt" id="ringtest" style="border:2px solid var(--pink)">Прослушать</button>':''}<label class="btn pk" style="display:inline-flex;align-items:center;cursor:pointer">${ringUrl?'Заменить mp3':'Выбрать mp3'}<input type="file" accept="audio/*,.mp3" id="ringf" class="sr"></label></div></div>`;
+  $('#ringst').textContent=ringUrl?`Играет твой рингтон${ringName?': '+ringName:''}. Его слышат все гости.`:'Сейчас играет встроенный «дзынь-дзынь». Загрузи свой mp3 до 8 МБ.';
+  $('#ringf').onchange=e=>uploadRing(e.target.files[0]);const t=$('#ringtest');if(t)t.onclick=()=>ring()}
+/* ---------- вход через Telegram ---------- */
+function tgWidget(box){box.innerHTML='';if(!CFG.botUsername){box.textContent='Не указан botUsername в config.js';return}
+  const sc=document.createElement('script');sc.async=true;sc.src='https://telegram.org/js/telegram-widget.js?22';
+  sc.setAttribute('data-telegram-login',CFG.botUsername);sc.setAttribute('data-size','large');sc.setAttribute('data-radius','14');sc.setAttribute('data-onauth','onTelegramAuth(user)');sc.setAttribute('data-request-access','write');box.appendChild(sc)}
+window.onTelegramAuth=async user=>{try{const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseAnonKey},body:JSON.stringify(user)});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.session)throw new Error(j.error||('HTTP '+r.status));const res=await sb.auth.setSession(j.session);if(res.error)throw res.error;closePop();toast(`Охаёшечки-даттебаёшечки, ${user.first_name||''}!`)}catch(e){toast('Не получилось войти: '+e.message)}};
+function openLogin(){if(demo)return;$('#pop').innerHTML=`<h3 id="popt">Вход через Telegram</h3><p style="margin:0;font-weight:700">Так сайт узнает тебя с любого устройства, и твои комнаты и вишлисты не потеряются.</p><div id="tgw" style="min-height:48px"></div><button class="btn alt" id="popclose">Закрыть</button>`;$('#modal').classList.add('on');$('#popclose').onclick=closePop;tgWidget($('#tgw'))}
+function viewLogin(){
+  $('#hero').innerHTML=`<div class="wrap hero"><div class="copy"><h1>Тайный Санта, но с мемами</h1><p class="lead">Войди через Telegram — так мы узнаем тебя с любого устройства, а твои комнаты, вишлист и чат не потеряются.</p><div class="card" style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><b style="font:700 18px Unbounded">Вход</b><div id="tgw" style="min-height:48px"></div><p style="margin:0;font-size:14px;font-weight:700">Мы получаем только имя, @username и фото из Telegram.</p></div><p style="margin:0;font-weight:800">Пока ждёшь — потыкай игрушки на ёлке.</p></div><div class="scene">${treeHTML()}</div></div>`;
+  $('#lower').innerHTML=`${document.body.dataset.stars}<div class="wrap" style="position:relative;z-index:2"><h2>Как это работает</h2><p class="muted" style="max-width:40em">Создай комнату, задай бюджет в тенге, дату жеребьёвки и день раздачи. Друзья заходят по коду, пишут вишлист, а после жеребьёвки каждый видит, кому дарит, и может тайно написать ему в анонимный чат.</p></div>`;
+  tgWidget($('#tgw'))}
+function renderWho(){const w=$('#who');if(!w)return;w.style.display='inline-flex';
+  if(demo){w.textContent='демо';return}
+  if(!uid){w.innerHTML='';const b=document.createElement('button');b.className='chip';b.style.cssText='padding:0;min-height:0;background:none';b.textContent='Войти через Telegram';b.onclick=openLogin;w.appendChild(b);return}
+  w.innerHTML='<img alt="" width="26" height="26" style="border-radius:50%;display:none"><span></span><button class="chip" id="logout" style="min-height:30px;padding:0 10px;background:var(--cream);font-size:12px">выйти</button>';
+  const ph=tgUser&&tgUser.photo_url;if(ph&&/^https:\/\//.test(ph)){const i=w.querySelector('img');i.src=ph;i.style.display='block'}
+  w.querySelector('span').textContent=(tgUser&&tgUser.username?'@'+tgUser.username:(tgUser&&tgUser.name)||'ты')+(isSiteOwner?' · админ':'');
+  $('#logout').onclick=async()=>{await sb.auth.signOut()}}
+function applySession(se){const u=se&&se.user;uid=u?u.id:null;
+  tgUser=u?{username:(u.app_metadata||{}).tg_username||'',name:(u.user_metadata||{}).name||'',photo_url:(u.user_metadata||{}).photo_url||''}:null;
+  isSiteOwner=!!(tgUser&&CFG.adminTelegram&&tgUser.username.toLowerCase()===String(CFG.adminTelegram).replace(/^@/,'').toLowerCase());renderWho()}
+/* ---------- boot ---------- */
+async function boot(){
+  if(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase){
+    sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});demo=false;api=sbApi;
+    const {data}=await sb.auth.getSession();applySession(data.session);
+    sb.auth.onAuthStateChange((_e,se)=>{const before=uid;applySession(se);if((se&&se.user?se.user.id:null)!==before)route()});
+  } else {try{uid=localStorage.getItem('ss-uid')}catch(e){}if(!uid){uid='demo'+Math.random().toString(36).slice(2,9);try{localStorage.setItem('ss-uid',uid)}catch(e){}}isSiteOwner=true;renderWho()}
+  route();loadRing();
+}
+boot();
+}
+</script>
+</body>
+</html>
