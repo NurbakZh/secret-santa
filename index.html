@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тайный Санта 2026</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
@@ -88,6 +89,7 @@ button{cursor:pointer}
 .btn.alt{background:var(--pine);color:#fff}
 .btn.pk{background:var(--pink);color:var(--pine)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
+.tgbtn{display:inline-flex;align-items:center;gap:10px;background:#2AABEE;min-height:52px;font-size:17px}.tgbtn:hover{background:#1E96D6}
 label.l{display:block;font-weight:800;font-size:14px;margin-bottom:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .grid2{display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,40px);position:relative;z-index:2}
@@ -580,31 +582,50 @@ function renderRingBox(){const b=$('#ringBox');if(!b)return;if(!isSiteOwner){b.i
   $('#ringst').textContent=ringUrl?`Играет твой рингтон${ringName?': '+ringName:''}. Его слышат все гости.`:'Сейчас играет встроенный «дзынь-дзынь». Загрузи свой mp3 до 8 МБ.';
   $('#ringf').onchange=e=>uploadRing(e.target.files[0]);const t=$('#ringtest');if(t)t.onclick=()=>ring()}
 /* ---------- вход через Telegram ---------- */
-function tgWidget(box){box.innerHTML='';if(!CFG.botUsername){box.textContent='Не указан botUsername в config.js';return}
-  const sc=document.createElement('script');sc.async=true;sc.src='https://telegram.org/js/telegram-widget.js?22';
-  sc.setAttribute('data-telegram-login',CFG.botUsername);sc.setAttribute('data-size','large');sc.setAttribute('data-radius','14');sc.setAttribute('data-onauth','onTelegramAuth(user)');sc.setAttribute('data-request-access','write');box.appendChild(sc)}
-window.onTelegramAuth=async user=>{try{const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseAnonKey},body:JSON.stringify(user)});
-  const j=await r.json().catch(()=>({}));if(!r.ok||!j.session)throw new Error(j.error||('HTTP '+r.status));const res=await sb.auth.setSession(j.session);if(res.error)throw res.error;closePop();toast(`Охаёшечки-даттебаёшечки, ${user.first_name||''}!`)}catch(e){toast('Не получилось войти: '+e.message)}};
-function openLogin(){if(demo)return;$('#pop').innerHTML=`<h3 id="popt">Вход через Telegram</h3><p style="margin:0;font-weight:700">Так сайт узнает тебя с любого устройства, и твои комнаты и вишлисты не потеряются.</p><div id="tgw" style="min-height:48px"></div><button class="btn alt" id="popclose">Закрыть</button>`;$('#modal').classList.add('on');$('#popclose').onclick=closePop;tgWidget($('#tgw'))}
+const TWA=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData?window.Telegram.WebApp:null;
+const redirectUri=()=>CFG.redirectUri||(location.origin+location.pathname);
+const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd=n=>b64url(crypto.getRandomValues(new Uint8Array(n)));
+async function startOidc(){if(!CFG.telegramClientId)return toast('Не указан telegramClientId в config.js');
+  const verifier=rnd(48),state=rnd(16),challenge=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+  try{sessionStorage.setItem('tg-oidc',JSON.stringify({verifier,state,back:location.hash}))}catch(e){}
+  const q=new URLSearchParams({client_id:String(CFG.telegramClientId),redirect_uri:redirectUri(),response_type:'code',scope:'openid profile',state,code_challenge:challenge,code_challenge_method:'S256'});
+  location.href='https://oauth.telegram.org/auth?'+q}
+async function exchange(body){const r=await fetch(CFG.supabaseUrl.replace(/\/$/,'')+'/functions/v1/telegram-auth',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.supabaseAnonKey},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.session)throw new Error(j.error||('HTTP '+r.status));const res=await sb.auth.setSession(j.session);if(res.error)throw res.error}
+async function finishOidc(){const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return false;
+  let saved={};try{saved=JSON.parse(sessionStorage.getItem('tg-oidc')||'{}');sessionStorage.removeItem('tg-oidc')}catch(e){}
+  history.replaceState(null,'',location.pathname+(saved.back||''));
+  if(q.has('error')){toast('Вход отменён');return true}
+  if(!saved.state||saved.state!==q.get('state')){toast('Вход не удался: ссылка устарела, попробуй ещё раз');return true}
+  try{await exchange({mode:'oidc',code:q.get('code'),code_verifier:saved.verifier,redirect_uri:redirectUri()});toast('Охаёшечки-даттебаёшечки!')}catch(e){toast('Не получилось войти: '+e.message)}return true}
+async function webAppLogin(){if(!TWA)return;try{TWA.ready();TWA.expand();TWA.setHeaderColor&&TWA.setHeaderColor('#4DA99D')}catch(e){}
+  const tgId=String((TWA.initDataUnsafe&&TWA.initDataUnsafe.user&&TWA.initDataUnsafe.user.id)||'');const cur=uid&&tgUser&&tgUser.tgId;if(uid&&cur===tgId)return;
+  try{await exchange({mode:'webapp',initData:TWA.initData})}catch(e){toast('Не получилось войти через Telegram: '+e.message)}}
+const TG_ICON='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M5.5 11.7l11.3-4.4c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.6 4.1-2.8-.9c-.6-.2-.6-.6.1-.9z" fill="#2AABEE"/></svg>';
+const tgButton=()=>`<button class="btn tgbtn" type="button" data-tglogin>${TG_ICON}<span>Войти через Telegram</span></button>`;
+document.addEventListener('click',e=>{if(e.target.closest('[data-tglogin]'))startOidc()});
+function openLogin(){if(demo)return;$('#pop').innerHTML=`<h3 id="popt">Вход через Telegram</h3><p style="margin:0;font-weight:700">Откроется Telegram — подтверди вход, и вернёшься сюда. Комнаты и вишлисты сохранятся на любом устройстве.</p>${tgButton()}<button class="btn alt" id="popclose">Закрыть</button>`;$('#modal').classList.add('on');$('#popclose').onclick=closePop}
 function viewLogin(){
-  $('#hero').innerHTML=`<div class="wrap hero"><div class="copy"><h1>Тайный Санта, но с мемами</h1><p class="lead">Войди через Telegram — так мы узнаем тебя с любого устройства, а твои комнаты, вишлист и чат не потеряются.</p><div class="card" style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><b style="font:700 18px Unbounded">Вход</b><div id="tgw" style="min-height:48px"></div><p style="margin:0;font-size:14px;font-weight:700">Мы получаем только имя, @username и фото из Telegram.</p></div><p style="margin:0;font-weight:800">Пока ждёшь — потыкай игрушки на ёлке.</p></div><div class="scene">${treeHTML()}</div></div>`;
-  $('#lower').innerHTML=`${document.body.dataset.stars}<div class="wrap" style="position:relative;z-index:2"><h2>Как это работает</h2><p class="muted" style="max-width:40em">Создай комнату, задай бюджет в тенге, дату жеребьёвки и день раздачи. Друзья заходят по коду, пишут вишлист, а после жеребьёвки каждый видит, кому дарит, и может тайно написать ему в анонимный чат.</p></div>`;
-  tgWidget($('#tgw'))}
+  $('#hero').innerHTML=`<div class="wrap hero"><div class="copy"><h1>Тайный Санта, но с мемами</h1><p class="lead">Войди через Telegram — так мы узнаем тебя с любого устройства, а твои комнаты, вишлист и чат не потеряются.</p><div class="card" style="display:flex;flex-direction:column;gap:12px;align-items:flex-start"><b style="font:700 18px Unbounded">Вход</b>${tgButton()}<p style="margin:0;font-size:14px;font-weight:700">${CFG.botUsername?`Или открой прямо в Telegram: <a href="https://t.me/${esc(CFG.botUsername)}${CFG.miniAppName?'/'+esc(CFG.miniAppName):''}" target="_blank" rel="noopener" style="color:#B0344C">@${esc(CFG.botUsername)}</a> — там вход сам.`:'Мы получаем только имя, @username и фото из Telegram.'}</p></div><p style="margin:0;font-weight:800">Пока ждёшь — потыкай игрушки на ёлке.</p></div><div class="scene">${treeHTML()}</div></div>`;
+  $('#lower').innerHTML=`${document.body.dataset.stars}<div class="wrap" style="position:relative;z-index:2"><h2>Как это работает</h2><p class="muted" style="max-width:40em">Создай комнату, задай бюджет в тенге, дату жеребьёвки и день раздачи. Друзья заходят по коду, пишут вишлист, а после жеребьёвки каждый видит, кому дарит, и может тайно написать ему в анонимный чат.</p></div>`}
 function renderWho(){const w=$('#who');if(!w)return;w.style.display='inline-flex';
   if(demo){w.textContent='демо';return}
   if(!uid){w.innerHTML='';const b=document.createElement('button');b.className='chip';b.style.cssText='padding:0;min-height:0;background:none';b.textContent='Войти через Telegram';b.onclick=openLogin;w.appendChild(b);return}
   w.innerHTML='<img alt="" width="26" height="26" style="border-radius:50%;display:none"><span></span><button class="chip" id="logout" style="min-height:30px;padding:0 10px;background:var(--cream);font-size:12px">выйти</button>';
   const ph=tgUser&&tgUser.photo_url;if(ph&&/^https:\/\//.test(ph)){const i=w.querySelector('img');i.src=ph;i.style.display='block'}
   w.querySelector('span').textContent=(tgUser&&tgUser.username?'@'+tgUser.username:(tgUser&&tgUser.name)||'ты')+(isSiteOwner?' · админ':'');
-  $('#logout').onclick=async()=>{await sb.auth.signOut()}}
+  $('#logout').onclick=async()=>{await sb.auth.signOut()};if(TWA)$('#logout').style.display='none'}
 function applySession(se){const u=se&&se.user;uid=u?u.id:null;
-  tgUser=u?{username:(u.app_metadata||{}).tg_username||'',name:(u.user_metadata||{}).name||'',photo_url:(u.user_metadata||{}).photo_url||''}:null;
+  tgUser=u?{tgId:String((u.app_metadata||{}).tg_id||''),username:(u.app_metadata||{}).tg_username||'',name:(u.user_metadata||{}).name||'',photo_url:(u.user_metadata||{}).photo_url||''}:null;
   isSiteOwner=!!(tgUser&&CFG.adminTelegram&&tgUser.username.toLowerCase()===String(CFG.adminTelegram).replace(/^@/,'').toLowerCase());renderWho()}
 /* ---------- boot ---------- */
 async function boot(){
   if(CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase){
     sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});demo=false;api=sbApi;
     const {data}=await sb.auth.getSession();applySession(data.session);
+    await finishOidc();await webAppLogin();
+    const {data:d2}=await sb.auth.getSession();applySession(d2.session);
     sb.auth.onAuthStateChange((_e,se)=>{const before=uid;applySession(se);if((se&&se.user?se.user.id:null)!==before)route()});
   } else {try{uid=localStorage.getItem('ss-uid')}catch(e){}if(!uid){uid='demo'+Math.random().toString(36).slice(2,9);try{localStorage.setItem('ss-uid',uid)}catch(e){}}isSiteOwner=true;renderWho()}
   route();loadRing();
